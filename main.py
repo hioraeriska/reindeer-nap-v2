@@ -512,10 +512,23 @@ def write_png(path, rgb):
 
 
 def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    size = write_png(os.path.join(out_dir, "entry.png"),
-                     downsample(render()))
+    rgb = downsample(render())
+    # The kit names /output/entry.png; also honour MAKEFUN_OUTPUT_DIR
+    # when the harness sets it, writing the same bytes to both.
+    targets = ["/output"]
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir and env_dir not in targets:
+        targets.append(env_dir)
+    size = None
+    last_err = None
+    for out_dir in targets:
+        try:
+            os.makedirs(out_dir, exist_ok=True)
+            size = write_png(os.path.join(out_dir, "entry.png"), rgb)
+        except OSError as err:
+            last_err = err
+    if size is None:
+        raise last_err
     print("entry.png", size, "bytes")
 
 
